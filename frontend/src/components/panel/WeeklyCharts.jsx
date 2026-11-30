@@ -135,7 +135,9 @@ const studyPointsWeekly = (days) => days.map((d) => ({
 /* ---------------- ساخت نقطه‌ها برای نمای «کل بازه» ---------------- */
 const GRAN_TITLE = { day: "روزانه", week: "هفتگی (شنبه تا جمعه)", month: "ماهانه" };
 
-function bucketLabel(p, granularity) {
+function bucketLabel(p, granularity, spanDays) {
+  // اگه بازه از یک سال بیشتر شد، سال هم (دو رقم) توی برچسب میاد تا روزها قاطی نشن
+  if (granularity === "day" && spanDays > 330) return toFa(p.jalali_from.slice(2));
   if (granularity === "month") return `${jalaliMonthName(p.jalali_month)} ${toFa(String(p.jalali_year).slice(2))}`;
   return toFa(p.jalali_from.slice(5));
 }
@@ -157,7 +159,7 @@ function historyPoints(kind, history) {
     }));
   }
   return history.points.map((p) => {
-    const base = { label: bucketLabel(p, g), title: bucketTitle(p, g) };
+    const base = { label: bucketLabel(p, g, history.span_days), title: bucketTitle(p, g) };
     if (kind === "volume")
       return { ...base, values: { test: p.test_count, essay: p.essay_count }, detail: `${sumWord(g)}${toFa(p.test_count)} تست، ${toFa(p.essay_count)} تشریحی` };
     const hours = (p.study_minutes / 60).toFixed(1).replace(/\.0$/, "");

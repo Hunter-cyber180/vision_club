@@ -64,9 +64,6 @@ async function computeWeeklyStats(userId) {
     return { days, examTrend };
 }
 
-const DAILY_MAX_DAYS = 45;
-const WEEKLY_MAX_DAYS = 400;
-
 async function computeHistoryStats(user) {
     const userId = user.id;
     const [reports, analyses] = await Promise.all([
@@ -108,7 +105,7 @@ async function computeHistoryStats(user) {
     }
 
     const spanDays = today.diff(start, "days") + 1;
-    const granularity = spanDays <= DAILY_MAX_DAYS ? "day" : spanDays <= WEEKLY_MAX_DAYS ? "week" : "month";
+    const granularity = "day";
 
     const buckets = new Map();
     for (let i = 0; i < spanDays; i++) {
