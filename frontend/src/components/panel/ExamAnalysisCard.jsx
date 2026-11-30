@@ -5,7 +5,7 @@ import FeedbackSection from "./FeedbackSection";
 import ExamAnalysisEditModal from "./ExamAnalysisEditModal";
 import ConfirmDeleteModal from "./ConfirmDeleteModal";
 import { useToast } from "../../context/ToastContext";
-import { deleteAnalysisExam } from "../../api/panel";
+import { deleteAnalysisExam } from "../../api copy/panel";
 import { toFa } from "../../utils/toFa";
 
 // a: رکورد واقعی AnalysisExam از بکند (به همراه include لیست lessons)

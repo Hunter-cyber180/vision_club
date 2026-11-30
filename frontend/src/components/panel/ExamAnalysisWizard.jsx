@@ -4,7 +4,7 @@ import Icon from "../Icon";
 import Stepper from "../Stepper";
 import ExamSubjectRow from "./ExamSubjectRow";
 import { useToast } from "../../context/ToastContext";
-import { createAnalysisExam } from "../../api/panel";
+import { createAnalysisExam } from "../../api copy/panel";
 
 const STEPS = [{ title: "اطلاعات آزمون" }, { title: "دروس آزمون" }, { title: "جمع‌بندی" }];
 const emptySubject = () => ({ subject: "", test_count: "", correct_count: "", wrong_minutes: "" });

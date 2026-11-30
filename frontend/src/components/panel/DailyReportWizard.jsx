@@ -4,7 +4,7 @@ import Icon from "../Icon";
 import Stepper from "../Stepper";
 import LessonRow from "./LessonRow";
 import { useToast } from "../../context/ToastContext";
-import { createDailyReport } from "../../api/panel";
+import { createDailyReport } from "../../api copy/panel";
 import { toFa } from "../../utils/toFa";
 
 const STEPS = [{ title: "دروس امروز" }, { title: "زمان‌بندی روز" }, { title: "جمع‌بندی" }];
