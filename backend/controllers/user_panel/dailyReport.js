@@ -1,9 +1,28 @@
 const { DailyReport, DailyReportLesson, MissedDailyReport } = require("../../models");
+const { sequelize } = require("../../db");
 const { Op } = require("sequelize");
 const { attachFeedbacks } = require("../../utils/feedbacks");
 const { ReportFeedback } = require("../../models");
 
 const VALID_ACTIVITY_TYPES = ["review_cycle", "practice_review", "new_topic", "not_done"];
+
+// تبدیل آرایه‌ی دروس ورودی به رکوردهای قابل ذخیره (مشترک بین create و update)
+const buildLessonRows = (reportId, lessons) =>
+  (Array.isArray(lessons) ? lessons : [])
+    .filter((l) => l && l.subject)
+    .map((l) => ({
+      report_id: reportId,
+      subject: l.subject,
+      topic: l.topic ? String(l.topic).trim().slice(0, 255) || null : null,
+      test_count: Number(l.test_count) || 0,
+      essay_count: Number(l.essay_count) || 0,
+      study_minutes: Number(l.study_minutes) || 0,
+      activity_type: VALID_ACTIVITY_TYPES.includes(l.activity_type) ? l.activity_type : "not_done",
+    }));
+
+// دانش‌آموز فقط به گزارش‌های خودش دسترسی داره؛ مشاور/ادمین مثل قبل
+const isForeignStudent = (request, report) =>
+  request.role === "user" && Number(report.user_id) !== Number(request.user.id);
 
 exports.create = async (request, response) => {
     try {
@@ -28,20 +47,8 @@ exports.create = async (request, response) => {
         need_help
       });
 
-      if (Array.isArray(lessons) && lessons.length > 0) {
-        await DailyReportLesson.bulkCreate(
-          lessons
-            .filter((l) => l && l.subject)
-            .map((l) => ({
-              report_id: report.id,
-              subject: l.subject,
-              test_count: Number(l.test_count) || 0,
-              essay_count: Number(l.essay_count) || 0,
-              study_minutes: Number(l.study_minutes) || 0,
-              activity_type: VALID_ACTIVITY_TYPES.includes(l.activity_type) ? l.activity_type : "not_done",
-            }))
-        );
-      }
+      const lessonRows = buildLessonRows(report.id, lessons);
+      if (lessonRows.length > 0) await DailyReportLesson.bulkCreate(lessonRows);
 
       const reportDateOnly = new Date(report_date).toISOString().slice(0, 10);
       await MissedDailyReport.update(
@@ -184,16 +191,16 @@ exports.getOne = async (request, response) => {
 exports.update = async (request, response) => {
     try {
       const { id } = request.params;
-      const { 
+      const {
         report_date,
         sleep_time,
         wake_time,
         screen_time,
         weak_points,
         need_help,
+        lessons // اگه ارسال بشه، کل دروس گزارش با همین لیست جایگزین می‌شن
       } = request.body;
 
-      // یافتن گزارش
       const report = await DailyReport.findByPk(id);
       if (!report)
         return response.status(404).json({
@@ -201,20 +208,27 @@ exports.update = async (request, response) => {
           message: "Report not found!"
         });
 
-      // if (report.user_id !== req.user.id) {
-      //   return res.status(403).json({
-      //     success: false,
-      //     message: 'شما به این گزارش دسترسی ندارید'
-      //   });
-      // }
+      if (isForeignStudent(request, report))
+        return response.status(403).json({
+          success: false,
+          message: "شما به این گزارش دسترسی ندارید"
+        });
 
-      await report.update({
-        report_date: report_date || report.report_date,
-        sleep_time: sleep_time || report.sleep_time,
-        wake_time: wake_time || report.wake_time,
-        screen_time: screen_time || report.screen_time,
-        weak_points: weak_points || report.weak_points,
-        need_help: need_help || report.need_help
+      await sequelize.transaction(async (transaction) => {
+        await report.update({
+          report_date: report_date ?? report.report_date,
+          sleep_time: sleep_time ?? report.sleep_time,
+          wake_time: wake_time ?? report.wake_time,
+          screen_time: screen_time ?? report.screen_time,
+          weak_points: weak_points ?? report.weak_points,
+          need_help: need_help ?? report.need_help
+        }, { transaction });
+
+        if (Array.isArray(lessons)) {
+          await DailyReportLesson.destroy({ where: { report_id: report.id }, transaction });
+          const lessonRows = buildLessonRows(report.id, lessons);
+          if (lessonRows.length > 0) await DailyReportLesson.bulkCreate(lessonRows, { transaction });
+        }
       });
 
       const updatedReport = await DailyReport.findByPk(id, {
@@ -226,6 +240,7 @@ exports.update = async (request, response) => {
 
       return response.status(200).json({
         success: true,
+        message: "گزارش کار با موفقیت ویرایش شد.",
         data: updatedReport
       });
     } catch (error) {
@@ -247,15 +262,17 @@ exports.delete = async (request, response) => {
           message: "report not found!"
         });
 
-      // if (report.user_id !== req.user.id) {
-      //   return res.status(403).json({
-      //     success: false,
-      //     message: 'شما به این گزارش دسترسی ندارید'
-      //   });
-      // }
+      if (isForeignStudent(request, report))
+        return response.status(403).json({
+          success: false,
+          message: "شما به این گزارش دسترسی ندارید"
+        });
 
-      await ReportFeedback.destroy({ where: { target_type: "daily_report", target_id: report.id } });
-      await report.destroy();
+      await sequelize.transaction(async (transaction) => {
+        await ReportFeedback.destroy({ where: { target_type: "daily_report", target_id: report.id }, transaction });
+        await DailyReportLesson.destroy({ where: { report_id: report.id }, transaction });
+        await report.destroy({ transaction });
+      });
 
       return response.status(200).json({
         success: true,

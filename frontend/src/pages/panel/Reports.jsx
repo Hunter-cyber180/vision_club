@@ -34,14 +34,18 @@ function ReportsListTab() {
   }, [reloadKey]);
 
   const totalPages = Math.max(1, Math.ceil(items.length / PER_PAGE));
-  const pageItems = items.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  const safePage = Math.min(page, totalPages); // بعد از حذف آخرین آیتمِ یک صفحه، صفحه‌ی خالی نمایش داده نشه
+  const pageItems = items.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
+
+  const handleChanged = (updated) => setItems((list) => list.map((x) => (x.id === updated.id ? { ...x, ...updated } : x)));
+  const handleDeleted = (id) => setItems((list) => list.filter((x) => x.id !== id));
 
   if (loading) return <div className="empty-state">در حال بارگذاری...</div>;
   if (error) return <div className="empty-state">{error}</div>;
   return (
     <>
-      {pageItems.length ? pageItems.map((r) => <ReportCard key={r.id} r={r} />) : <div className="empty-state">هنوز گزارش کاری ارسال نشده.</div>}
-      <Pagination page={page} totalPages={totalPages} totalItems={items.length} itemWord="گزارش" onChange={setPage} />
+      {pageItems.length ? pageItems.map((r) => <ReportCard key={r.id} r={r} editable onChanged={handleChanged} onDeleted={handleDeleted} />) : <div className="empty-state">هنوز گزارش کاری ارسال نشده.</div>}
+      <Pagination page={safePage} totalPages={totalPages} totalItems={items.length} itemWord="گزارش" onChange={setPage} />
     </>
   );
 }
@@ -63,14 +67,18 @@ function AnalysesListTab() {
   }, []);
 
   const totalPages = Math.max(1, Math.ceil(items.length / PER_PAGE));
-  const pageItems = items.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+  const safePage = Math.min(page, totalPages);
+  const pageItems = items.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
+
+  const handleChanged = (updated) => setItems((list) => list.map((x) => (x.id === updated.id ? { ...x, ...updated } : x)));
+  const handleDeleted = (id) => setItems((list) => list.filter((x) => x.id !== id));
 
   if (loading) return <div className="empty-state">در حال بارگذاری...</div>;
   if (error) return <div className="empty-state">{error}</div>;
   return (
     <>
-      {pageItems.length ? pageItems.map((a) => <ExamAnalysisCard key={a.id} a={a} />) : <div className="empty-state">هنوز تحلیل آزمونی ارسال نشده.</div>}
-      <Pagination page={page} totalPages={totalPages} totalItems={items.length} itemWord="تحلیل" onChange={setPage} />
+      {pageItems.length ? pageItems.map((a) => <ExamAnalysisCard key={a.id} a={a} editable onChanged={handleChanged} onDeleted={handleDeleted} />) : <div className="empty-state">هنوز تحلیل آزمونی ارسال نشده.</div>}
+      <Pagination page={safePage} totalPages={totalPages} totalItems={items.length} itemWord="تحلیل" onChange={setPage} />
     </>
   );
 }

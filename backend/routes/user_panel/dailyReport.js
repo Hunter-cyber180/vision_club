@@ -13,7 +13,7 @@ router.get("/mine", authenticateAccessToken("user"), requireStudentAccountRole, 
 // مشاور/ادمین
 router.get("/user/:user_id", authenticateAccessToken("consultant", "admin"), controller.getAllByUser);
 router.get("/:id", authenticateAccessToken("user", "consultant", "admin"), controller.getOne);
-router.put("/:id", authenticateAccessToken("user", "consultant", "admin"), controller.update);
+router.put("/:id", authenticateAccessToken("user", "consultant", "admin"), validate(dailyReportSchema), controller.update);
 router.delete("/:id", authenticateAccessToken("user", "consultant", "admin"), controller.delete);
 
 // دروسِ گزارش کار

@@ -3,7 +3,7 @@ import Icon from "../Icon";
 import { REPORT_SUBJECTS, ACTIVITY_TYPES } from "../../constants/reportEnums";
 import { toFa } from "../../utils/toFa";
 
-// row: { subject, test_count, essay_count, study_minutes, activity_type }
+// row: { subject, topic, test_count, essay_count, study_minutes, activity_type }
 export default function LessonRow({ index, row, onChange, onRemove, canRemove }) {
   const set = (k, v) => onChange({ ...row, [k]: v });
   return (
@@ -14,6 +14,14 @@ export default function LessonRow({ index, row, onChange, onRemove, canRemove })
           <option value="">انتخاب درس...</option>
           {REPORT_SUBJECTS.map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
+        <input
+          type="text"
+          className="l-topic"
+          placeholder="سرفصل (مثلاً فصل ۲ یا صفحه ۴۰ تا ۶۵)"
+          maxLength={255}
+          value={row.topic || ""}
+          onChange={(e) => set("topic", e.target.value)}
+        />
         {canRemove && (
           <div className="l-remove" title="حذف درس" onClick={onRemove}><Icon name="trash" /></div>
         )}

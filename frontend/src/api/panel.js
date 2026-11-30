@@ -28,6 +28,16 @@ export async function createDailyReport(payload) {
   return data.data;
 }
 
+export async function updateDailyReport(id, payload) {
+  const { data } = await api.put(`/user-panel/daily-reports/${id}`, payload);
+  return data.data;
+}
+
+export async function deleteDailyReport(id) {
+  const { data } = await api.delete(`/user-panel/daily-reports/${id}`);
+  return data;
+}
+
 // ---- تحلیل آزمون (فقط role=student) ----
 export async function fetchMyAnalysisExams() {
   const { data } = await api.get("/user-panel/analysis-exams/mine");
@@ -37,6 +47,16 @@ export async function fetchMyAnalysisExams() {
 export async function createAnalysisExam(payload) {
   const { data } = await api.post("/user-panel/analysis-exams", payload);
   return data.data;
+}
+
+export async function updateAnalysisExam(id, payload) {
+  const { data } = await api.put(`/user-panel/analysis-exams/${id}`, payload);
+  return data.data;
+}
+
+export async function deleteAnalysisExam(id) {
+  const { data } = await api.delete(`/user-panel/analysis-exams/${id}`);
+  return data;
 }
 
 // ---- برنامه‌ی هفتگی (فقط role=student) ----

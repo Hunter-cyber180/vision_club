@@ -10,6 +10,7 @@ const dailyReportSchema = yup.object().shape({
     lessons: yup.array().of(
         yup.object().shape({
             subject: yup.string().required("نام درس الزامی است"),
+            topic: yup.string().nullable().max(255, "سرفصل نباید بیشتر از ۲۵۵ کاراکتر باشد"),
             test_count: yup.number().integer().min(0).default(0),
             essay_count: yup.number().integer().min(0).default(0),
             study_minutes: yup.number().integer().min(0).default(0),

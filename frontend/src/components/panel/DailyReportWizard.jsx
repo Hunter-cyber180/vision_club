@@ -8,7 +8,7 @@ import { createDailyReport } from "../../api/panel";
 import { toFa } from "../../utils/toFa";
 
 const STEPS = [{ title: "دروس امروز" }, { title: "زمان‌بندی روز" }, { title: "جمع‌بندی" }];
-const emptyLesson = () => ({ subject: "", test_count: "", essay_count: "", study_minutes: "", activity_type: "not_done" });
+const emptyLesson = () => ({ subject: "", topic: "", test_count: "", essay_count: "", study_minutes: "", activity_type: "not_done" });
 const today = () => new Date().toISOString().slice(0, 10);
 
 export default function DailyReportWizard({ onSubmitted }) {

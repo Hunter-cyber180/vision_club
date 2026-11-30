@@ -7,6 +7,7 @@ class DailyReportLessons extends Model {
             id: { type: DataTypes.BIGINT, primaryKey: true, autoIncrement: true, allowNull: false },
             report_id: { type: DataTypes.BIGINT, allowNull: false },
             subject: { type: DataTypes.STRING(50), allowNull: false },
+            topic: { type: DataTypes.STRING(255), allowNull: true }, // سرفصل/فصل یا صفحه‌هایی که دانش‌آموز خونده
             test_count: { type: DataTypes.SMALLINT, defaultValue: 0, allowNull: false },
             essay_count: { type: DataTypes.SMALLINT, defaultValue: 0, allowNull: false },
             study_minutes: { type: DataTypes.SMALLINT, defaultValue: 0, allowNull: false },

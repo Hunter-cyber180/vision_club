@@ -32,7 +32,7 @@ exports.getAllByReportId = async (request, response) => {
 
 exports.createLesson = async (request, response) => {
     try {
-        const { subject, test_count, essay_count, study_minutes, activity_type, report_id } = request.body;
+        const { subject, topic, test_count, essay_count, study_minutes, activity_type, report_id } = request.body;
         const daily_report = await DailyReport.findByPk(report_id);
         if(!daily_report)
             return response.status(404).json({
@@ -42,6 +42,7 @@ exports.createLesson = async (request, response) => {
         
         const reportLesson = await DailyReportLesson.create({
             subject,
+            topic: topic ? String(topic).trim() : null,
             test_count: test_count || 0,
             essay_count: essay_count || 0,
             study_minutes: study_minutes || 0,

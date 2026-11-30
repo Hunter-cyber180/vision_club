@@ -10,6 +10,8 @@ const router = express.Router();
 router.post("/", authenticateAccessToken("user"), requireStudentAccountRole, validate(analysisExamSchema), controller.create);
 router.get("/mine", authenticateAccessToken("user"), requireStudentAccountRole, controller.getMine);
 router.get("/:id", authenticateAccessToken("user", "consultant", "admin"), controller.getOne);
+router.put("/:id", authenticateAccessToken("user", "consultant", "admin"), validate(analysisExamSchema), controller.update);
+router.delete("/:id", authenticateAccessToken("user", "consultant", "admin"), controller.delete);
 
 // ریز نمرات دروس
 router.get("/:exam_id/lessons", authenticateAccessToken("user", "consultant", "admin"), lessonController.getAllByExamId);

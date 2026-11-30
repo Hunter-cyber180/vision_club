@@ -305,6 +305,8 @@ html[data-theme="light"] select.input{color-scheme:light;}
 .l-top{display:flex; align-items:center; gap:10px; margin-bottom:14px; flex-wrap:wrap;}
 .l-num{width:26px; height:26px; border-radius:8px; background:color-mix(in srgb, var(--gold) 18%, transparent); color:var(--gold-bright); display:flex; align-items:center; justify-content:center; font-size:12px; font-weight:800; flex-shrink:0;}
 .l-subject{flex:1; min-width:120px; padding:10px 12px; border-radius:9px; background:var(--bg3); border:1px solid var(--surface-b); font-size:12.5px; color:var(--ink);}
+.l-topic{flex:1.5; min-width:150px; padding:10px 12px; border-radius:9px; background:var(--bg3); border:1px solid var(--surface-b); font-size:12.5px; color:var(--ink);}
+.l-topic::placeholder{color:var(--ink-faint);}
 .l-remove{width:30px; height:30px; border-radius:8px; display:flex; align-items:center; justify-content:center; color:var(--ink-faint); flex-shrink:0; transition:color .2s, background .2s;}
 .l-remove:hover{color:var(--coral); background:color-mix(in srgb, var(--coral) 12%, transparent);}
 .l-remove svg{width:14px; height:14px;}
@@ -820,3 +822,9 @@ html[data-theme="light"] select.input{color-scheme:light;}
 .fb-form textarea.input{min-height:76px;}
 .fb-form-actions{display:flex; align-items:center; justify-content:flex-end; gap:8px; margin-top:8px;}
 .fb-count{margin-inline-end:auto; font-size:11.5px; color:var(--ink-dim);}
+
+/* سرفصل درس در کارت گزارش + دکمه‌های ویرایش/حذف */
+.rep-topic{flex:0 0 100%; font-size:11.5px; line-height:1.8; color:var(--ink-dim);}
+.rep-topic b{color:var(--ink); font-weight:700;}
+.rep-actions{display:flex; gap:8px; margin-top:14px; flex-wrap:wrap;}
+.rep-actions .btn{flex:1 1 120px;}

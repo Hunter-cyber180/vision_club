@@ -1,12 +1,22 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import Icon from "../Icon";
 import FeedbackSection from "./FeedbackSection";
+import ExamAnalysisEditModal from "./ExamAnalysisEditModal";
+import ConfirmDeleteModal from "./ConfirmDeleteModal";
+import { useToast } from "../../context/ToastContext";
+import { deleteAnalysisExam } from "../../api/panel";
 import { toFa } from "../../utils/toFa";
 
 // a: رکورد واقعی AnalysisExam از بکند (به همراه include لیست lessons)
 // canFeedback: فقط مشاور/ادمین (توی صفحه‌ی جزئیات دانش‌آموز) — دانش‌آموز بازخوردها رو فقط می‌بینه
-export default function ExamAnalysisCard({ a, canFeedback = false }) {
+// editable: دکمه‌های ویرایش/حذف (فقط پنل خودِ دانش‌آموز) — با onChanged(updated) و onDeleted(id)
+export default function ExamAnalysisCard({ a, canFeedback = false, editable = false, onChanged, onDeleted }) {
+  const toast = useToast();
   const [open, setOpen] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [fbCount, setFbCount] = useState((a.feedbacks || []).length);
   const subjects = a.lessons || [];
   const totalQ = subjects.reduce((s, x) => s + (x.test_count || 0), 0);
@@ -14,6 +24,20 @@ export default function ExamAnalysisCard({ a, canFeedback = false }) {
   const totalW = subjects.reduce((s, x) => s + (x.wrong_minutes || 0), 0);
   const subjNames = subjects.map((s) => s.subject).join("، ");
   const dateStr = new Date(a.test_date).toLocaleDateString("fa-IR");
+
+  const confirmDelete = async () => {
+    setDeleting(true);
+    try {
+      await deleteAnalysisExam(a.id);
+      toast("تحلیل آزمون حذف شد");
+      setDeleteOpen(false);
+      onDeleted?.(a.id);
+    } catch (err) {
+      toast(err?.response?.data?.message || "حذف تحلیل آزمون با خطا مواجه شد", "error");
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   return (
     <div className={`glass rep-card fade-in ${open ? "open" : ""}`}>
@@ -52,7 +76,20 @@ export default function ExamAnalysisCard({ a, canFeedback = false }) {
         <div className="rep-note"><b>مهم‌ترین ضعف:</b> {a.weak_points || "—"}</div>
         {a.notes && <div className="rep-note"><b>پیام برای مشاور:</b> {a.notes}</div>}
         <FeedbackSection targetType="analysis_exam" targetId={a.id} initial={a.feedbacks || []} canWrite={canFeedback} onCountChange={setFbCount} />
+        {editable && (
+          <div className="rep-actions">
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => setEditOpen(true)}><Icon name="edit" /> ویرایش</button>
+            <button type="button" className="btn btn-danger btn-sm" onClick={() => setDeleteOpen(true)}><Icon name="trashBin" /> حذف</button>
+          </div>
+        )}
       </div></div>
+      {editable && createPortal(
+        <>
+          <ExamAnalysisEditModal open={editOpen} analysis={a} onClose={() => setEditOpen(false)} onSaved={(updated) => { setEditOpen(false); onChanged?.(updated); }} />
+          <ConfirmDeleteModal open={deleteOpen} busy={deleting} title="حذف تحلیل آزمون" text={<>آیا از حذف تحلیل <b>{a.name}</b> مطمئنی؟</>} onClose={() => setDeleteOpen(false)} onConfirm={confirmDelete} />
+        </>,
+        document.body // مودال‌ها بیرون از کارت رندر می‌شن تا انیمیشن/blur کارت، position:fixed اونا رو خراب نکنه
+      )}
     </div>
   );
 }
