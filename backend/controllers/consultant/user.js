@@ -1,5 +1,6 @@
 const moment = require("moment-jalaali");
 const { attachFeedbacks } = require("../../utils/feedbacks");
+const { visibleForUser } = require("../../utils/tuitionPeriod");
 const {
     User: UserModel,
     Consultant: ConsultantModel,
@@ -372,7 +373,7 @@ exports.getUserTuitionPayments = async (request, response) => {
 
         return response.status(200).json({
             success: true,
-            data: tuitionPayments
+            data: visibleForUser(tuitionPayments, user) // ماه‌های قبل از عضویت نمایش داده نمی‌شن
         });
     } catch(error) {
         return response.status(500).json({

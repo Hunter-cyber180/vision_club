@@ -13,7 +13,7 @@ import { setUserRole } from "../../api/admin";
 import {
   fetchStudentInfo, fetchStudentReports, fetchStudentAnalyses,
   fetchStudentPayments, fetchStudentSchedules, sendWeeklySchedule,
-  setStudentTuitionAmount, changeTuitionStatus, fetchStudentWeeklyStats,
+  setStudentTuitionAmount, changeTuitionStatus, fetchStudentWeeklyStats, updateTuitionRecord,
 } from "../../api/consultant";
 import { startChatWithStudent, startConversationAsAdmin } from "../../api/chat";
 import { toFa, jalaliMonthName, formatToman } from "../../utils/toFa";
@@ -164,16 +164,91 @@ function TuitionAmountBox({ student, onUpdated }) {
   );
 }
 
+function PaymentRow({ p, onUpdated }) {
+  const toast = useToast();
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState("");
+  const [saving, setSaving] = useState(false);
+  const isPaid = p.status === "paid";
+
+  const startEdit = () => { setValue(p.amount != null ? String(p.amount) : ""); setEditing(true); };
+
+  async function saveAmount() {
+    if (value === "" || isNaN(value) || Number(value) < 0) { toast("مبلغ نامعتبر است", "error"); return; }
+    setSaving(true);
+    try {
+      const updated = await updateTuitionRecord(p.id, { amount: Number(value) });
+      onUpdated(updated);
+      setEditing(false);
+      toast("مبلغ این ماه ویرایش شد.");
+    } catch (err) {
+      toast(err?.response?.data?.message || "خطا در ویرایش مبلغ", "error");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function toggleStatus() {
+    setSaving(true);
+    try {
+      const updated = await updateTuitionRecord(p.id, { status: isPaid ? "unpaid" : "paid" });
+      onUpdated(updated);
+      toast(isPaid ? "این ماه پرداخت‌نشده ثبت شد." : "این ماه پرداخت‌شده ثبت شد.");
+    } catch (err) {
+      toast(err?.response?.data?.message || "خطا در تغییر وضعیت", "error");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <tr>
+      <td>{jalaliMonthName(p.jalali_month)} {toFa(p.jalali_year)}</td>
+      <td>
+        {editing ? (
+          <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+            <input type="number" min="0" className="input" style={{ maxWidth: 140, padding: "7px 10px" }} placeholder="مبلغ (تومان)" value={value} onChange={(e) => setValue(e.target.value)} autoFocus />
+            <button className="btn btn-gold btn-sm" disabled={saving} onClick={saveAmount}><Icon name="check" /> ذخیره</button>
+            <button className="btn btn-ghost btn-sm" disabled={saving} onClick={() => setEditing(false)}>انصراف</button>
+          </div>
+        ) : (
+          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <span>{p.amount ? formatToman(p.amount) : "—"}</span>
+            <button type="button" className="btn btn-ghost btn-sm" title="ویرایش مبلغ" disabled={saving} onClick={startEdit}><Icon name="edit" /> ویرایش</button>
+          </div>
+        )}
+      </td>
+      <td>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <span className={`badge ${isPaid ? "badge-teal" : "badge-coral"}`}>{isPaid ? "پرداخت‌شده" : "پرداخت‌نشده"}</span>
+          <button type="button" className="btn btn-ghost btn-sm" disabled={saving} onClick={toggleStatus}>
+            {saving && !editing ? "..." : isPaid ? "پرداخت‌نشده شد" : "پرداخت‌شده شد"}
+          </button>
+        </div>
+      </td>
+      <td>{p.paid_at ? new Date(p.paid_at).toLocaleDateString("fa-IR") : "—"}</td>
+    </tr>
+  );
+}
+
 function PaymentTab({ userId, student, onStudentUpdated }) {
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState([]);
-  useEffect(() => { fetchStudentPayments(userId).then(setItems).finally(() => setLoading(false)); }, [userId]);
+  // با تغییر وضعیت ماه جاری از کادر بالا، جدول هم دوباره خونده می‌شه
+  useEffect(() => { fetchStudentPayments(userId).then(setItems).finally(() => setLoading(false)); }, [userId, student.current_tuition_status]);
+
+  const handleUpdated = (updated) => {
+    setItems((list) => list.map((x) => (x.id === updated.id ? { ...x, ...updated } : x)));
+    // اگه همین ماه جاری بود، کادر بالا (وضعیت این ماه) هم هماهنگ بشه
+    if (student.current_tuition_payment && student.current_tuition_payment.id === updated.id)
+      onStudentUpdated({ ...student, current_tuition_status: updated.status, current_tuition_payment: updated });
+  };
 
   return (
     <>
       <TuitionAmountBox student={student} onUpdated={onStudentUpdated} />
       <div className="gcard">
-      <div className="gcard-head"><h3>اطلاعات پرداختی</h3><span className="hint">تاریخچه شهریه</span></div>
+      <div className="gcard-head"><h3>اطلاعات پرداختی</h3><span className="hint">تاریخچه شهریه — از ماه عضویت دانش‌آموز</span></div>
       {loading ? (
         <p style={{ fontSize: 12.5, color: "var(--ink-dim)" }}>در حال بارگذاری...</p>
       ) : items.length ? (
@@ -181,14 +256,7 @@ function PaymentTab({ userId, student, onStudentUpdated }) {
           <table className="pay-table">
             <tbody>
               <tr><th>ماه</th><th>مبلغ</th><th>وضعیت</th><th>تاریخ پرداخت</th></tr>
-              {items.map((p) => (
-                <tr key={p.id}>
-                  <td>{jalaliMonthName(p.jalali_month)} {toFa(p.jalali_year)}</td>
-                  <td>{p.amount ? formatToman(p.amount) : "—"}</td>
-                  <td><span className={`badge ${p.status === "paid" ? "badge-teal" : "badge-coral"}`}>{p.status === "paid" ? "پرداخت‌شده" : "پرداخت‌نشده"}</span></td>
-                  <td>{p.paid_at ? new Date(p.paid_at).toLocaleDateString("fa-IR") : "—"}</td>
-                </tr>
-              ))}
+              {items.map((p) => <PaymentRow key={p.id} p={p} onUpdated={handleUpdated} />)}
             </tbody>
           </table>
         </div>

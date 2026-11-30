@@ -1,4 +1,5 @@
 const { Charge, TuitionPayment, User, Consultant } = require("../../models");
+const { isBeforeJoin } = require("../../utils/tuitionPeriod");
 const { Op } = require("sequelize");
 
 exports.getSummary = async (request, response) => {
@@ -58,14 +59,14 @@ exports.getUnpaidStudents = async (request, response) => {
         const unpaid = await TuitionPayment.findAll({
             where: { status: "unpaid" },
             include: [
-                { model: User, as: "user", attributes: ["id", "name", "lastname", "role"], where: { role: "student" }, required: true },
+                { model: User, as: "user", attributes: ["id", "name", "lastname", "role", "created_at"], where: { role: "student" }, required: true },
                 { model: Consultant, as: "consultant", attributes: ["id", "name", "lastname"] },
             ],
             order: [["jalali_year", "DESC"], ["jalali_month", "DESC"]],
             limit: limit ? Math.min(Number(limit) || 20, 100) : undefined,
         });
 
-        return response.status(200).json({ success: true, data: unpaid });
+        return response.status(200).json({ success: true, data: unpaid.filter((r) => !r.user || !isBeforeJoin(r, r.user)) });
     } catch (error) {
         return response.status(500).json({
             success: false,

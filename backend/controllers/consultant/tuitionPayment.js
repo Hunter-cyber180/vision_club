@@ -1,5 +1,9 @@
 const moment = require("moment-jalaali");
 const { TuitionPayment: TuitionPaymentModel, User: UserModel } = require("../../models");
+const { isBeforeJoin } = require("../../utils/tuitionPeriod");
+
+// رکورد پرداخت‌نشده‌ی قبل از ماه عضویت دانش‌آموز نمایش داده نمی‌شه
+const notBeforeJoin = (row) => row.status === "paid" || !row.user || !isBeforeJoin(row, row.user);
 
 function currentJalaliMonthYear() {
     const m = moment();
@@ -23,7 +27,7 @@ exports.getUnpaidTuitionPayments = async (request, response) => {
 
         return response.status(200).json({
             success: true,
-            data: unpaidTuitionPayments
+            data: unpaidTuitionPayments.filter(notBeforeJoin)
         });
     } catch (error) {
         return response.status(500).json({
@@ -78,6 +82,15 @@ exports.changeTuitionPaymentStatus = async (request, response) => {
             ? { jalali_year, jalali_month }
             : currentJalaliMonthYear();
 
+        const student = await UserModel.findByPk(userId);
+        if (!student)
+            return response.status(404).json({ success: false, message: "دانش‌آموز یافت نشد!" });
+        if (isBeforeJoin(period, student))
+            return response.status(400).json({
+                success: false,
+                message: "این ماه قبل از عضویت دانش‌آموز در سایته و شهریه‌ای براش ثبت نمی‌شه."
+            });
+
         const [tuitionPayment] = await TuitionPaymentModel.findOrCreate({
             where: {
                 consultant_id: consultant.id,
@@ -114,4 +127,85 @@ exports.changeTuitionPaymentStatus = async (request, response) => {
             error: error.message
         });
     };
+};
+
+// PATCH /consultant/tuition-payments/item/:id
+// ویرایش یک ماه مشخص از تاریخچه‌ی شهریه: تغییر وضعیت (paid/unpaid) و/یا مبلغ
+exports.updateTuitionPaymentRecord = async (request, response) => {
+    try {
+        const { id } = request.params;
+        const { status, amount } = request.body;
+
+        if (status === undefined && amount === undefined)
+            return response.status(400).json({
+                success: false,
+                message: "وضعیت یا مبلغ باید ارسال بشه."
+            });
+
+        if (status !== undefined && !["paid", "unpaid"].includes(status))
+            return response.status(400).json({
+                success: false,
+                message: "وضعیت نامعتبر است (باید paid یا unpaid باشد)"
+            });
+
+        let newAmount;
+        if (amount !== undefined) {
+            if (amount === null || amount === "" || isNaN(amount) || Number(amount) < 0)
+                return response.status(400).json({ success: false, message: "مبلغ نامعتبر است" });
+            newAmount = Math.round(Number(amount));
+        }
+
+        const record = await TuitionPaymentModel.findByPk(id, {
+            include: [{ model: UserModel, as: "user" }]
+        });
+        if (!record)
+            return response.status(404).json({ success: false, message: "رکورد شهریه یافت نشد!" });
+
+        // مشاور فقط به شهریه‌ی دانش‌آموزهای خودش دسترسی داره؛ ادمین به همه
+        if (request.role === "consultant") {
+            const consultantId = request.user.id;
+            const ownsRecord = Number(record.consultant_id) === Number(consultantId)
+                || Number(record.user?.consultant_id) === Number(consultantId);
+            if (!ownsRecord)
+                return response.status(403).json({
+                    success: false,
+                    message: "این دانش‌آموز متعلق به شما نیست."
+                });
+        }
+
+        const updates = {};
+        if (newAmount !== undefined) updates.amount = newAmount;
+
+        if (status === "paid") {
+            updates.status = "paid";
+            if (record.status !== "paid") {
+                updates.paid_at = new Date();
+                updates.source = "admin_manual";
+                if (request.role === "admin") updates.set_by_admin_id = request.user.id;
+            }
+            // اگه مبلغی برای این ماه ثبت نشده، مبلغ فعلی شهریه‌ی دانش‌آموز رو بذار
+            if (updates.amount === undefined && (record.amount === null || record.amount === undefined) && record.user?.tuition_amount != null)
+                updates.amount = record.user.tuition_amount;
+        } else if (status === "unpaid") {
+            updates.status = "unpaid";
+            updates.paid_at = null;
+            updates.source = null;
+            updates.set_by_admin_id = null;
+        }
+
+        await record.update(updates);
+        await record.reload({ include: [{ model: UserModel, as: "user" }] });
+
+        return response.status(200).json({
+            success: true,
+            message: "شهریه این ماه به‌روزرسانی شد.",
+            data: record
+        });
+    } catch (error) {
+        return response.status(500).json({
+            success: false,
+            message: "خطا در ویرایش شهریه!",
+            error: error.message
+        });
+    }
 };

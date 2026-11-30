@@ -1,4 +1,5 @@
 const moment = require("moment-jalaali");
+const { visibleForUser } = require("../../utils/tuitionPeriod");
 const { TuitionPayment, Charge, WeeklySchedule, User } = require("../../models");
 
 exports.getMyTuitionPayments = async (request, response) => {
@@ -9,7 +10,7 @@ exports.getMyTuitionPayments = async (request, response) => {
             order: [["jalali_year", "DESC"], ["jalali_month", "DESC"]],
         });
 
-        return response.status(200).json({ success: true, data: tuitionPayments });
+        return response.status(200).json({ success: true, data: visibleForUser(tuitionPayments, user) });
     } catch (error) {
         return response.status(500).json({
             success: false,
@@ -57,12 +58,6 @@ exports.payTuitionFromWallet = async (request, response) => {
                 message: "شما هنوز به هیچ مشاوری متصل نیستید.",
             });
 
-        if (user.tuition_amount === null || user.tuition_amount === undefined)
-            return response.status(400).json({
-                success: false,
-                message: "مبلغ شهریه‌ی شما هنوز توسط مشاور مشخص نشده است.",
-            });
-
         const now = moment();
         const jalaliYear = now.jYear();
         const jalaliMonth = now.jMonth() + 1;
@@ -84,7 +79,13 @@ exports.payTuitionFromWallet = async (request, response) => {
                 message: "شهریه‌ی این ماه قبلاً پرداخت شده است.",
             });
 
-        const amount = user.tuition_amount;
+        // اگه مشاور/ادمین مبلغ همین ماه رو دستی ویرایش کرده باشه، همون ملاک پرداخته؛ وگرنه مبلغ ماهانه‌ی دانش‌آموز
+        const amount = tuitionPayment.amount ?? user.tuition_amount;
+        if (amount === null || amount === undefined)
+            return response.status(400).json({
+                success: false,
+                message: "مبلغ شهریه‌ی شما هنوز توسط مشاور مشخص نشده است.",
+            });
 
         if (user.charge_amount < amount)
             return response.status(400).json({

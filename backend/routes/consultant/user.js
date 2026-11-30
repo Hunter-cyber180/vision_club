@@ -35,6 +35,7 @@ router.post("/students/:userId/weekly-schedule", weeklyScheduleController.sendwe
 // شهریه
 router.get("/tuition-payments/unpaid", tuitionController.getUnpaidTuitionPayments);
 router.get("/tuition-payments/paid", tuitionController.getPaidTuitionPayments);
+router.patch("/tuition-payments/item/:id", tuitionController.updateTuitionPaymentRecord); // ویرایش وضعیت/مبلغ یک ماه مشخص
 router.patch("/tuition-payments/:userId", tuitionController.changeTuitionPaymentStatus);
 
 module.exports = router;
