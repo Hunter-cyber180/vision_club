@@ -3,7 +3,7 @@ import Icon from "../Icon";
 import Modal from "../Modal";
 import ExamSubjectRow from "./ExamSubjectRow";
 import { useToast } from "../../context/ToastContext";
-import { updateAnalysisExam } from "../../api copy/panel";
+import { updateAnalysisExam } from "../../api/panel";
 import { toNum } from "../../utils/numeric";
 
 const emptySubject = () => ({ subject: "", test_count: "", correct_count: "", wrong_minutes: "" });
