@@ -71,6 +71,12 @@ export async function fetchMyWeeklyStats() {
   return data.data;
 }
 
+// آمار کل بازه‌ی عضویت خودِ دانش‌آموز (با کلیک روی نمودارهای داشبورد)
+export async function fetchMyHistoryStats() {
+  const { data } = await api.get("/user-panel/mine/history-stats");
+  return data.data;
+}
+
 // ---- کیف پول ----
 export async function fetchMyWallet() {
   const { data } = await api.get("/user-panel/mine/charges");

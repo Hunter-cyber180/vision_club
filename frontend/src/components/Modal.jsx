@@ -3,7 +3,7 @@ import Icon from "./Icon";
 
 // یک مودال ساده که همون ساختار DOM/کلاس‌های CSS نسخه‌ی اصلی
 // (#modalOverlay + #modalRoot > .modal) رو بازسازی می‌کنه تا انیمیشن‌ها حفظ بشن.
-export default function Modal({ open, onClose, title, footer, children }) {
+export default function Modal({ open, onClose, title, footer, className = "", children }) {
   const [mounted, setMounted] = useState(open);
 
   useEffect(() => {
@@ -21,7 +21,7 @@ export default function Modal({ open, onClose, title, footer, children }) {
     <>
       <div id="modalOverlay" className={open ? "open" : ""} onClick={onClose} />
       <div id="modalRoot">
-        <div className="modal">
+        <div className={`modal ${className}`}>
           <div className="modal-head">
             <h4>{title}</h4>
             <div className="modal-close" onClick={onClose}><Icon name="trash" /></div>

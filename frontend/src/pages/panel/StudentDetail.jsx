@@ -13,7 +13,7 @@ import { setUserRole } from "../../api/admin";
 import {
   fetchStudentInfo, fetchStudentReports, fetchStudentAnalyses,
   fetchStudentPayments, fetchStudentSchedules, sendWeeklySchedule,
-  setStudentTuitionAmount, changeTuitionStatus, fetchStudentWeeklyStats, updateTuitionRecord,
+  setStudentTuitionAmount, changeTuitionStatus, fetchStudentWeeklyStats, fetchStudentHistoryStats, updateTuitionRecord,
 } from "../../api/consultant";
 import { startChatWithStudent, startConversationAsAdmin } from "../../api/chat";
 import { toFa, jalaliMonthName, formatToman } from "../../utils/toFa";
@@ -38,7 +38,7 @@ function OverviewTab({ userId }) {
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [userId]);
-  return <WeeklyCharts stats={stats} loading={loading} />;
+  return <WeeklyCharts key={userId} stats={stats} loading={loading} fetchHistory={() => fetchStudentHistoryStats(userId)} />;
 }
 
 function ReportsTab({ userId }) {

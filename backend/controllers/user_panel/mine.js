@@ -119,6 +119,20 @@ exports.payTuitionFromWallet = async (request, response) => {
     }
 };
 
+exports.getMyHistoryStats = async (request, response) => {
+    try {
+        const { computeHistoryStats } = require("../../utils/weeklyStats");
+        const stats = await computeHistoryStats(request.user);
+        return response.status(200).json({ success: true, data: stats });
+    } catch (error) {
+        return response.status(500).json({
+            success: false,
+            message: "خطا در دریافت آمار کل بازه",
+            error: error.message,
+        });
+    }
+};
+
 exports.getMyWeeklyStats = async (request, response) => {
     try {
         const { computeWeeklyStats } = require("../../utils/weeklyStats");

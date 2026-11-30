@@ -828,3 +828,10 @@ html[data-theme="light"] select.input{color-scheme:light;}
 .rep-topic b{color:var(--ink); font-weight:700;}
 .rep-actions{display:flex; gap:8px; margin-top:14px; flex-wrap:wrap;}
 .rep-actions .btn{flex:1 1 120px;}
+
+/* نمودارهای قابل‌کلیک و مودال نمودار کل بازه */
+.wk-clickable{cursor:pointer; transition:border-color .2s, transform .2s var(--ease);}
+.wk-clickable:hover{border-color:var(--gold-dim);}
+.wk-clickable:focus-visible{outline:2px solid var(--gold-bright); outline-offset:2px;}
+.wk-open-hint{margin-top:8px; font-size:11px; text-align:center; color:var(--ink-faint);}
+.modal.modal-wide{max-width:760px;}

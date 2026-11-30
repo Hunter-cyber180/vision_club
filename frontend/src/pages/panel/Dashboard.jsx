@@ -6,7 +6,7 @@ import GCard from "../../components/panel/GCard";
 import CourseCard from "../../components/CourseCard";
 import WeeklyCharts from "../../components/panel/WeeklyCharts";
 import { useAuth } from "../../context/AuthContext";
-import { fetchMyCourses, fetchMyWorkshops, fetchMyDailyReports, fetchMyAnalysisExams, fetchMyWeeklySchedules, fetchMyWeeklyStats } from "../../api/panel";
+import { fetchMyCourses, fetchMyWorkshops, fetchMyDailyReports, fetchMyAnalysisExams, fetchMyWeeklySchedules, fetchMyWeeklyStats, fetchMyHistoryStats } from "../../api/panel";
 import { formatToman } from "../../utils/toFa";
 
 export default function Dashboard() {
@@ -110,7 +110,7 @@ export default function Dashboard() {
           )}
         </GCard>
 
-        {isStudent && <WeeklyCharts stats={weeklyStats} loading={statsLoading} />}
+        {isStudent && <WeeklyCharts stats={weeklyStats} loading={statsLoading} fetchHistory={fetchMyHistoryStats} />}
 
         {isStudent && (
           <GCard icon="calendar" title="آخرین برنامه هفتگی" hint="از طرف مشاورت">

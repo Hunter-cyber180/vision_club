@@ -356,6 +356,26 @@ exports.getUserWeeklyStats = async (request, response) => {
     }
 };
 
+exports.getUserHistoryStats = async (request, response) => {
+    try {
+        const { userId } = request.params;
+        const user = await UserModel.findByPk(userId);
+        if (!user)
+            return response.status(404).json({ success: false, message: "User not found!" });
+
+        const { computeHistoryStats } = require("../../utils/weeklyStats");
+        const stats = await computeHistoryStats(user);
+
+        return response.status(200).json({ success: true, data: stats });
+    } catch (error) {
+        return response.status(500).json({
+            success: false,
+            message: "Error get user history stats!",
+            error: error.message,
+        });
+    }
+};
+
 exports.getUserTuitionPayments = async (request, response) => {
     try {
         const { userId } = request.params;

@@ -7,11 +7,10 @@ const router = express.Router();
 router.use(authenticateAccessToken("user"));
 
 router.get("/tuition-payments", controller.getMyTuitionPayments);
-// پرداخت شهریه‌ی ماه جاری از کیف پول — فقط دانش‌آموز
 router.post("/tuition-payments/pay", requireStudentAccountRole, controller.payTuitionFromWallet);
 router.get("/charges", controller.getMyCharges);
-// برنامه‌ی هفتگی فقط برای دانش‌آموزها (role=student) معنی داره
 router.get("/weekly-schedules", requireStudentAccountRole, controller.getMyWeeklySchedules);
 router.get("/weekly-stats", requireStudentAccountRole, controller.getMyWeeklyStats);
+router.get("/history-stats", requireStudentAccountRole, controller.getMyHistoryStats);
 
 module.exports = router;
