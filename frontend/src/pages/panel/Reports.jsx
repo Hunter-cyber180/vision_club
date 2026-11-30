@@ -6,7 +6,7 @@ import ExamAnalysisWizard from "../../components/panel/ExamAnalysisWizard";
 import ReportCard from "../../components/panel/ReportCard";
 import ExamAnalysisCard from "../../components/panel/ExamAnalysisCard";
 import Pagination from "../../components/Pagination";
-import { fetchMyDailyReports, fetchMyAnalysisExams } from "../../api";
+import { fetchMyDailyReports, fetchMyAnalysisExams } from "../../api/panel";
 
 const TABS = [
   { k: "new", label: "ارسال گزارش جدید" },
